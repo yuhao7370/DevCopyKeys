@@ -1,12 +1,13 @@
 SHELL := /bin/bash
 APP := build/DevCopyKeys.app
+ARCH_FLAGS :=
 BIN := $(APP)/Contents/MacOS/DevCopyKeys
 LABEL := local.yuhao7370.DevCopyKeys
 AGENT := resources/$(LABEL).plist
 INSTALLED := $(DESTDIR)/Applications/DevCopyKeys.app
 LOGIN := $(DESTDIR)$(HOME)/Library/LaunchAgents/$(LABEL).plist
 
-.PHONY: all build check install login disable-login uninstall
+.PHONY: all build check release install login disable-login uninstall
 all: check
 
 build: $(BIN)
@@ -14,7 +15,7 @@ build: $(BIN)
 $(BIN): src/DevCopyKeys.m resources/Info.plist Makefile
 	mkdir -p "$(APP)/Contents/MacOS"
 	cp resources/Info.plist "$(APP)/Contents/Info.plist"
-	xcrun clang -Wall -O2 -fobjc-arc -framework AppKit -framework ApplicationServices -framework Carbon "$<" -o "$@"
+	xcrun clang $(ARCH_FLAGS) -Wall -O2 -fobjc-arc -framework AppKit -framework ApplicationServices -framework Carbon "$<" -o "$@"
 	codesign --force --sign - "$(APP)"
 
 check: build
@@ -23,6 +24,9 @@ check: build
 	test "$$(plutil -extract Label raw -o - "$(AGENT)")" = "$(LABEL)"
 	test "$$(plutil -extract ProgramArguments.2 raw -o - "$(AGENT)")" = "/Applications/DevCopyKeys.app"
 	codesign --verify --strict "$(APP)"
+
+release:
+	bash scripts/package.sh
 
 install: check
 	@if [[ -e "$(INSTALLED)" || -L "$(INSTALLED)" ]]; then echo "Existing installation left untouched: $(INSTALLED)"; exit 1; fi

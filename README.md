@@ -2,6 +2,10 @@
 
 一个 macOS 菜单栏工具，让你用 **Ctrl+C** 复制、用 **Ctrl+V** 粘贴。终端里有选区时复制，没选区时保留原生中断。
 
+**[下载最新通用版](https://github.com/yuhao7370/DevCopyKeys/releases/latest/download/DevCopyKeys-macOS-universal.zip)** · [SHA-256 校验文件](https://github.com/yuhao7370/DevCopyKeys/releases/latest/download/DevCopyKeys-macOS-universal.zip.sha256) · [所有版本](https://github.com/yuhao7370/DevCopyKeys/releases)
+
+通用版面向 macOS 12 及以上版本，同时包含 Intel 和 Apple Silicon 两种架构。解压后将 `DevCopyKeys.app` 拖入“应用程序”。应用使用临时签名，未经 Apple 公证。若系统阻止启动，可按下文从源码构建。
+
 | 场景 | Ctrl+C | Ctrl+V |
 | --- | --- | --- |
 | 普通应用 | 发送 ⌘C | 发送 ⌘V |
@@ -63,3 +67,18 @@ sleep 60
 ## 实现与隐私
 
 [主程序](src/DevCopyKeys.m) 通过 Carbon 注册两个快捷键，使用辅助功能 API 查询前台终端选区的长度，再向前台应用发送对应按键。程序不读取选中文字或剪贴板内容，不记录按键，也不发起网络请求。它只在当前 Mac 图形会话中生效。
+
+## 发布通用版
+
+在仓库根目录运行 `RELEASE_TAG=v1.0.0 make release` 可在本地打包，不会上传。Xcode 需要支持编译 x86_64 和 arm64。产物位于 `build/`。
+
+推送新标签时，[GitHub Actions](https://github.com/yuhao7370/DevCopyKeys/actions/workflows/release.yml) 会从该标签构建通用版。工作流在压缩前和解压后各验证一次架构和签名，随后将 ZIP 和校验文件发布到 GitHub Releases。普通分支推送不发布。
+
+例如，先将要发布的提交推到 GitHub，再为该提交创建并推送新标签。
+
+```bash
+git tag -a v1.0.1 -m "DevCopyKeys v1.0.1"
+git push origin v1.0.1
+```
+
+推荐使用 `v主版本.次版本.修订号`。例如 `v1.0.1` 会写入应用版本号 `1.0.1`，`v1.0.1-rc.1` 会发布为预发布版。其他名称的标签也会触发构建，无法提取版本号时保留源码中的版本。工作流使用仓库自带的 `GITHUB_TOKEN`，无需单独配置发布令牌。

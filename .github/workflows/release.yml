@@ -1,0 +1,47 @@
+name: Publish universal macOS app
+
+on:
+  push:
+    tags:
+      - '**'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.event.deleted == false
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - name: Check out tagged source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build, sign and verify both architectures
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: make release
+
+      - name: Publish the verified ZIP and checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          options=(--verify-tag)
+          if [[ "$tag" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+- ]]; then
+            options+=(--prerelease --latest=false)
+          fi
+          cd build
+          shasum -a 256 -c DevCopyKeys-macOS-universal.zip.sha256
+          gh release create --repo "$GITHUB_REPOSITORY" \
+            --title "DevCopyKeys $tag" --notes-file ../.github/release-notes.md \
+            "${options[@]}" -- "$tag" \
+            DevCopyKeys-macOS-universal.zip DevCopyKeys-macOS-universal.zip.sha256
